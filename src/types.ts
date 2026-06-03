@@ -56,6 +56,34 @@ export interface ChiSquareResult {
   entropy: number;   // Shannon Entropy measuring randomness chaos
 }
 
+export interface AdvancedSuite {
+  runsTest: {
+    runsCount: number;
+    expectedRuns: number;
+    zScore: number;
+    pValue: number;
+    description: string;
+    isRandom: boolean;
+  };
+  bayesian: {
+    priorProbability: number[];
+    posteriorProbabilityByPos: {
+      as: { digit: number; probability: number }[];
+      kop: { digit: number; probability: number }[];
+      kepala: { digit: number; probability: number }[];
+      ekor: { digit: number; probability: number }[];
+    };
+  };
+  spectral: {
+    cycles: { frequency: number; period: number; power: number }[];
+    dominantPeriod: number;
+  };
+  autocorrelation: {
+    lags: { lag: number; r: number }[];
+    isSignificant: boolean;
+  };
+}
+
 export interface PredictionEngineOutput {
   drawTarget: { date: string; timeSlot: string };
   poisson: PoissonPrediction[];
@@ -67,6 +95,7 @@ export interface PredictionEngineOutput {
   };
   regression: RegressionTrend;
   chiSquare: ChiSquareResult;
+  advancedSuite: AdvancedSuite;
   suggestedNumbers: {
     numbers4D: string[];
     numbers3D: string[];

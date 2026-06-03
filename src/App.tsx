@@ -29,7 +29,8 @@ import {
   Image,
   Trash2,
   Sliders,
-  Check
+  Check,
+  Compass
 } from "lucide-react";
 import {
   MacauDraw,
@@ -40,7 +41,7 @@ import {
 
 export default function App() {
   // Application tabs
-  const [activeTab, setActiveTab] = useState<"dashboard" | "poisson" | "markov" | "calculus" | "ai" | "backtest" | "ml">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "poisson" | "markov" | "calculus" | "ai" | "backtest" | "ml" | "advanced">("dashboard");
 
   // Core drawing data state
   const [history, setHistory] = useState<MacauDraw[]>([]);
@@ -985,6 +986,16 @@ export default function App() {
               }`}
             >
               <TrendingUp className="inline h-3.5 w-3.5 mr-1" /> Calculus Regresi
+            </button>
+            <button
+              onClick={() => setActiveTab("advanced")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium font-mono tracking-wide transition-all ${
+                activeTab === "advanced"
+                  ? "bg-slate-800 text-cyan-400 shadow-sm border border-slate-700/50"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
+              }`}
+            >
+              <Compass className="inline h-3.5 w-3.5 mr-1" /> Uji Lanjut
             </button>
             <button
               onClick={() => setActiveTab("ai")}
@@ -1944,6 +1955,228 @@ export default function App() {
               </div>
             )}
 
+          </div>
+        )}
+
+        {/* TAB 4B: ADVANCED STATISTICAL TESTING SUITE */}
+        {activeTab === "advanced" && (
+          <div className="space-y-8 animate-fade-in">
+            {/* Header intro card */}
+            <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl flex flex-col md:flex-row gap-6 items-center justify-between">
+              <div className="flex gap-5 items-start">
+                <div className="bg-cyan-500/10 p-3 rounded-2xl text-cyan-400 border border-cyan-500/20">
+                  <Compass className="h-6 w-6 text-cyan-400 animate-spin-slow" />
+                </div>
+                <div>
+                  <h3 className="text-md font-bold text-slate-100">
+                    Suite Analisis Kuantitatif Tingkat Lanjut (Advanced Stats Suite)
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1 lines-normal leading-relaxed max-w-2xl">
+                    Melampaui analisis Poisson dan Markov dasar, suite ini menerapkan empat uji ekonometrika dan waktu nyata untuk mengidentifikasi memori jangka pendek, osilasi gelombang Fourier periodik, bias bayesian kondisional, serta keacakan deret data (sequential randomness).
+                  </p>
+                </div>
+              </div>
+              <div className="bg-slate-950 px-4 py-2 text-center rounded-xl border border-slate-800 min-w-[140px] shrink-0">
+                <span className="text-[10px] text-slate-500 font-mono block uppercase">Jangkauan Analisis</span>
+                <span className="text-md font-bold font-mono text-cyan-400">{dbAnalysisLimit} Sesi</span>
+              </div>
+            </div>
+
+            {!modelPrediction ? (
+              <div className="bg-slate-900/40 border border-slate-900 rounded-2xl p-16 text-center">
+                <RefreshCw className="h-8 w-8 text-cyan-400 animate-spin mx-auto mb-4" />
+                <p className="text-sm text-slate-400 font-mono">Menghitung matriks korelasi, Bayes mutakhir, dan periodogram FFT...</p>
+              </div>
+            ) : !modelPrediction.advancedSuite ? (
+              <div className="bg-slate-900/40 border border-slate-900 rounded-2xl p-16 text-center">
+                <AlertTriangle className="h-8 w-8 text-amber-500 mx-auto mb-4" />
+                <p className="text-sm text-slate-400 font-mono">Uji statis tidak didukung pada data ini. Mintalah data terbaru atau naikkan jangkauan database.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                {/* 1. Runs Test & Autocorrelation (Left column, span 6) */}
+                <div className="lg:col-span-6 space-y-8">
+                  {/* Wald-Wolfowitz Runs Test */}
+                  <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-cyan-500/5 to-transparent rounded-bl-full pointer-events-none" />
+                    <h4 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+                      <span className="p-1 rounded bg-slate-800 text-cyan-400 text-xs">Uji 1</span>
+                      Wald-Wolfowitz Runs Test (Uji Keacakan Deret)
+                    </h4>
+                    
+                    <div className="mt-5 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] uppercase font-mono text-slate-500">Kesimpulan Deret</span>
+                        <div className="mt-1 text-base font-bold text-slate-105 font-mono">
+                          {modelPrediction.advancedSuite.runsTest.description}
+                        </div>
+                      </div>
+                      <div className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border ${
+                        modelPrediction.advancedSuite.runsTest.isRandom 
+                          ? "bg-emerald-950/40 text-emerald-450 border-emerald-900/55" 
+                          : "bg-cyan-950/40 text-cyan-400 border-cyan-900/55 animate-pulse"
+                      }`}>
+                        {modelPrediction.advancedSuite.runsTest.isRandom ? "✔ ACAK MURNI" : "⚠ TERSTRUKTUR"}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-mono block">Runtunan (Runs):</span>
+                        <span className="text-sm font-bold font-mono text-cyan-300">{modelPrediction.advancedSuite.runsTest.runsCount}</span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-mono block">E(Runs) Teoretis:</span>
+                        <span className="text-sm font-bold font-mono text-slate-400">{modelPrediction.advancedSuite.runsTest.expectedRuns.toFixed(2)}</span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-mono block">Z-Score:</span>
+                        <span className="text-sm font-bold font-mono text-amber-400">{modelPrediction.advancedSuite.runsTest.zScore}</span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] text-slate-500 font-mono block">P-Value:</span>
+                        <span className="text-sm font-bold font-mono text-indigo-400">{modelPrediction.advancedSuite.runsTest.pValue}</span>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-400 mt-5 leading-relaxed">
+                      Uji Runs menilai independensi statistik berurutan. Jika hasil menunjukkan <strong>{modelPrediction.advancedSuite.runsTest.isRandom ? "Acak Murni" : "Terstruktur"}</strong>, ini berarti jumlah angka keluaran {modelPrediction.advancedSuite.runsTest.isRandom ? "tidak memiliki keterikatan berurutan" : "memiliki momentum atau kecenderungan kompresi yang dapat diekstrak oleh model linier"}.
+                    </p>
+                  </div>
+
+                  {/* Autocorrelation Section */}
+                  <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <h4 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+                      <span className="p-1 rounded bg-slate-800 text-cyan-400 text-xs">Uji 2</span>
+                      Koefisien Autokorelasi Serial (Self-Memory Lag)
+                    </h4>
+                    
+                    <div className="space-y-4 mt-5">
+                      {modelPrediction.advancedSuite.autocorrelation.lags.map((lagData) => {
+                        const absValue = Math.abs(lagData.r);
+                        return (
+                          <div key={lagData.lag} className="space-y-1.5">
+                            <div className="flex justify-between items-center text-xs font-mono">
+                              <span className="text-slate-400">Lag-{lagData.lag} (Pengaruh {lagData.lag} Putaran Sebelumnya)</span>
+                              <span className={`font-bold ${lagData.r > 0 ? "text-cyan-400" : "text-amber-400"}`}>
+                                {lagData.r > 0 ? `+${lagData.r.toFixed(4)}` : lagData.r.toFixed(4)}
+                              </span>
+                            </div>
+                            <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800/80 flex relative">
+                              <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-700" />
+                              <div 
+                                className={`h-full rounded-full transition-all ${lagData.r > 0 ? "bg-cyan-400 ml-[50%]" : "bg-amber-400 mr-[50%] ml-auto"}`}
+                                style={{ width: `${(absValue * 50).toFixed(2)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-5 p-3.5 bg-slate-950/40 rounded-xl border border-slate-800/80 text-[11px] leading-relaxed text-slate-400">
+                      <strong>Status Pengaruh Jangka Pendek:</strong> {modelPrediction.advancedSuite.autocorrelation.isSignificant 
+                        ? <span className="text-cyan-400 font-bold">Terdeteksi Memori Kuat. Hasil putaran berurutan tidak independen secara statistik, menunjukkan pengaruh trendline.</span> 
+                        : <span className="text-slate-500 font-bold">White Noise (Sangat Acak). Pengaruh putaran sebelumnya diabaikan (bebas korelasi).</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Fourier Periodogram & Bayesian (Right column, span 6) */}
+                <div className="lg:col-span-6 space-y-8">
+                  {/* Fourier Spectral Analysis */}
+                  <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl relative">
+                    <h4 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+                      <span className="p-1 rounded bg-slate-800 text-cyan-400 text-xs">Uji 3</span>
+                      De-komposisi Fourier Gelombang Siklus (Spectral Periodogram)
+                    </h4>
+
+                    <div className="mt-5 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] uppercase font-mono text-slate-500">Siklus Terbaik Terdeteksi</span>
+                        <div className="mt-1 text-base font-bold text-cyan-400 font-mono">
+                          Setiap {modelPrediction.advancedSuite.spectral.dominantPeriod} Putaran Sesi
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] uppercase font-mono text-slate-500">Spectral Power</span>
+                        <div className="mt-1 text-base font-bold text-slate-100 font-mono">
+                          {modelPrediction.advancedSuite.spectral.cycles[0]?.power.toFixed(2)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-400 mt-4 leading-relaxed">
+                      Transformasi Fourier memecah jumlah digit keluaran toto menjadi gelombang sinus. Amplitudo daya tertinggi menandai frekuensi siklus osilasi terkuat.
+                    </p>
+
+                    <div className="mt-5">
+                      <span className="text-[10px] uppercase font-mono text-slate-400 block mb-3">Tingkat Kekuatan Spektra Siklus:</span>
+                      <div className="space-y-2">
+                        {modelPrediction.advancedSuite.spectral.cycles.map((cycle, cycleIdx) => {
+                          const maxPowerInSet = modelPrediction.advancedSuite.spectral.cycles[0]?.power || 1;
+                          const ratio = (cycle.power / maxPowerInSet) * 100;
+                          return (
+                            <div key={cycle.period} className="flex items-center gap-3 text-xs">
+                              <span className="w-16 font-mono text-slate-400 text-[11px]">Siklus-{cycle.period}</span>
+                              <div className="flex-1 bg-slate-950 h-3 rounded border border-slate-800/85 p-0.5 overflow-hidden">
+                                <div 
+                                  className={`h-full rounded-sm ${cycleIdx === 0 ? "bg-gradient-to-r from-cyan-500 to-indigo-500" : "bg-slate-700"}`} 
+                                  style={{ width: `${ratio}%` }}
+                                />
+                              </div>
+                              <span className="w-12 text-right font-mono text-[11px] text-slate-300 font-bold">{cycle.power.toFixed(1)}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bayesian Refinement Update (Posteriors conditional check) */}
+                  <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <h4 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+                      <span className="p-1 rounded bg-slate-800 text-cyan-400 text-xs">Uji 4</span>
+                      Pembaruan Bayesian Posteriori (Prior Baseline vs Recent 20 Sesi)
+                    </h4>
+
+                    <p className="text-[11px] text-slate-400 mt-3 leading-relaxed">
+                      Sistem menghitung probabilitas awal (prior, frekuensi database panjang) lalu diperbarui dengan tren kemunculan jangka pendek (20 sesi terakhir) menggunakan kaidah Bayes. Menghasilkan probabilitas posteriori murni.
+                    </p>
+
+                    <div className="mt-5 space-y-4">
+                      {(["as", "kop", "kepala", "ekor"] as const).map((pos) => {
+                        const topDigits = modelPrediction.advancedSuite.bayesian.posteriorProbabilityByPos[pos];
+                        return (
+                          <div key={pos} className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/50 flex justify-between items-center">
+                            <div>
+                              <span className="text-[10px] uppercase font-mono font-bold text-cyan-400 capitalize">{pos} Digit</span>
+                              <div className="mt-1 flex gap-2">
+                                {topDigits.slice(0, 3).map((item: any, itemIdx: number) => (
+                                  <span key={item.digit} className={`px-2 py-0.5 text-[10px] font-mono rounded ${
+                                    itemIdx === 0 ? "bg-cyan-950 text-cyan-300 font-bold" : "bg-slate-900/60 text-slate-400"
+                                  }`}>
+                                    {item.digit} ({(item.probability * 100).toFixed(1)}%)
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-[9px] text-slate-500 font-mono block">Posterior Terkuat</span>
+                              <span className="text-xs font-mono font-bold text-slate-300">Digit {topDigits[0]?.digit}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+            )}
           </div>
         )}
 
