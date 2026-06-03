@@ -97,6 +97,24 @@ async function testConnection() {
 }
 testConnection();
 
+// Global cached history array kept in real-time sync with database
+let macauDrawHistory: MacauDraw[] = [];
+
+// Helper to keep local macauDrawHistory synchronized without relying on flaky, long-lived GRPC Listen streams in Server/Container environments
+async function refreshDrawHistory() {
+  try {
+    const qSnap = await getDocs(collection(db, "draws"));
+    const list: MacauDraw[] = [];
+    qSnap.forEach((docSnap) => {
+      list.push(docSnap.data() as MacauDraw);
+    });
+    macauDrawHistory = list;
+    console.log(`[Firebase Bridge] Refreshed local draw cache. Total: ${macauDrawHistory.length} draws.`);
+  } catch (error) {
+    console.error("[Firebase Bridge] Error fetching draw history:", error);
+  }
+}
+
 // Auto-seed database if it is newly provisioned or cleared
 async function seedDatabaseIfEmpty() {
   try {
@@ -111,25 +129,12 @@ async function seedDatabaseIfEmpty() {
     } else {
       console.log(`[Firebase Seeding] Database contains ${qSnap.size} draws. Ready.`);
     }
+    await refreshDrawHistory();
   } catch (error) {
     console.error("[Firebase Seeding] Warning: Seeding encounter -", error);
   }
 }
 seedDatabaseIfEmpty();
-
-// Global cached history array kept in real-time sync with database snapshots
-let macauDrawHistory: MacauDraw[] = [];
-
-// Snapshot listener to keep local macauDrawHistory perfectly synchronized with firestore in real-time
-onSnapshot(collection(db, "draws"), (snapshot) => {
-  const list: MacauDraw[] = [];
-  snapshot.forEach((docSnap) => {
-    list.push(docSnap.data() as MacauDraw);
-  });
-  macauDrawHistory = list;
-}, (error) => {
-  handleFirestoreError(error, OperationType.GET, "draws");
-});
 
 // timezone helper functions to keep data aligned with WIB (UTC+7)
 function getCurrentWib() {
@@ -359,6 +364,7 @@ app.post("/api/history/clear", async (req, res) => {
     for (const docSnap of qSnap.docs) {
       await deleteDoc(doc(db, "draws", docSnap.id));
     }
+    await refreshDrawHistory();
     res.json({ success: true, message: "Database berhasil dikosongkan secara total.", count: 0 });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -378,6 +384,7 @@ app.post("/api/history/keep-only-ocr", async (req, res) => {
         deletedCount++;
       }
     }
+    await refreshDrawHistory();
     res.json({
       success: true,
       message: `Berhasil menghapus ${deletedCount} data keluaran bawaan/manual. Sekarang database murni HANYA berisi ${macauDrawHistory.length} data keluaran dari gambar yang diunggah.`,
@@ -396,6 +403,7 @@ app.post("/api/history/restore-seed", async (req, res) => {
     for (const docSnap of qSnap.docs) {
       await deleteDoc(doc(db, "draws", docSnap.id));
     }
+    await refreshDrawHistory();
     res.json({ success: true, message: "Database berhasil dikosongkan secara total.", count: 0 });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -418,6 +426,7 @@ app.post("/api/history/migrate-2024-to-2026", async (req, res) => {
         migratedCount++;
       }
     }
+    await refreshDrawHistory();
     res.json({ success: true, message: `Berhasil mengubah ${migratedCount} data dari tahun 2024 ke 2026.`, count: macauDrawHistory.length, migratedCount });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -460,6 +469,7 @@ app.post("/api/history/add", async (req, res) => {
     };
 
     await setDoc(doc(db, "draws", newDraw.id), newDraw);
+    await refreshDrawHistory();
     res.json({ success: true, draw: newDraw });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -502,6 +512,7 @@ app.put("/api/history/edit", async (req, res) => {
     };
 
     await setDoc(doc(db, "draws", id), updatedDraw);
+    await refreshDrawHistory();
     res.json({ success: true, draw: updatedDraw });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -649,6 +660,7 @@ app.post("/api/scrape-realtime", async (req, res) => {
       }
     }
 
+    await refreshDrawHistory();
     const nonFutureDrawsCount = macauDrawHistory.length;
 
     res.json({
@@ -737,6 +749,7 @@ async function triggerScrapeFallback(res: any, warningMessage: string) {
       }
     }
 
+    await refreshDrawHistory();
     const nonFutureDrawsCount = macauDrawHistory.length;
 
     res.json({
