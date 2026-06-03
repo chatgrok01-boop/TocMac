@@ -133,6 +133,9 @@ export default function App() {
   // BBFS Copy feedback states
   const [copiedBbfs, setCopiedBbfs] = useState<string | null>(null);
 
+  // Database Analysis window limit (100 to 150 draws)
+  const [dbAnalysisLimit, setDbAnalysisLimit] = useState<number>(120);
+
   // Fetch complete historical lottery drawings
   const fetchHistory = useCallback(async () => {
     setIsHistoryLoading(true);
@@ -152,11 +155,15 @@ export default function App() {
   }, []);
 
   // Fetch analytic models
-  const runMathematicalEngine = useCallback(async () => {
+  const runMathematicalEngine = useCallback(async (limit: number) => {
     setIsModelLoading(true);
     setModelError("");
     try {
-      const response = await fetch("/api/predict", { method: "POST" });
+      const response = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dbRangeLimit: limit })
+      });
       if (!response.ok) {
         const errData = await response.json();
         throw new Error(errData.error || "Failed to trigger statistical analysis calculations.");
@@ -171,11 +178,15 @@ export default function App() {
   }, []);
 
   // Fetch ML Training Summary and anomalies
-  const runMlTrainEngine = useCallback(async () => {
+  const runMlTrainEngine = useCallback(async (limit: number) => {
     setIsMlLoading(true);
     setMlError("");
     try {
-      const response = await fetch("/api/predict-ml", { method: "POST" });
+      const response = await fetch("/api/predict-ml", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dbRangeLimit: limit })
+      });
       if (!response.ok) {
         const errData = await response.json();
         throw new Error(errData.error || "Gagal melatih model Machine Learning luring.");
@@ -183,7 +194,7 @@ export default function App() {
       const data = await response.json();
       setMlSummary(data);
 
-      const rAnom = await fetch("/api/ml-anomalies");
+      const rAnom = await fetch(`/api/ml-anomalies?dbRangeLimit=${limit}`);
       if (rAnom.ok) {
         const dAnom = await rAnom.json();
         setMlAnomalies(dAnom);
@@ -200,13 +211,13 @@ export default function App() {
     fetchHistory();
   }, [fetchHistory]);
 
-  // Recalculate model predictions whenever the history changes
+  // Recalculate model predictions whenever the history or dbAnalysisLimit changes
   useEffect(() => {
     if (history.length >= 10) {
-      runMathematicalEngine();
-      runMlTrainEngine();
+      runMathematicalEngine(dbAnalysisLimit);
+      runMlTrainEngine(dbAnalysisLimit);
     }
-  }, [history, runMathematicalEngine, runMlTrainEngine]);
+  }, [history, dbAnalysisLimit, runMathematicalEngine, runMlTrainEngine]);
 
   // Trigger web scraping sync
   const handleScrapeSync = async () => {
@@ -467,7 +478,11 @@ export default function App() {
     setIsAiLoading(true);
     setAiError("");
     try {
-      const response = await fetch("/api/predict-ai", { method: "POST" });
+      const response = await fetch("/api/predict-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dbRangeLimit: dbAnalysisLimit })
+      });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || "Gagal mengambil interpretasi pola undian dari AI.");
@@ -1964,18 +1979,7 @@ export default function App() {
 
             {/* Error messaging */}
             {aiError && (
-              <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-xl flex items-start gap-3 text-xs font-mono">
-                <AlertTriangle className="h-5 w-5 mt-0.5 shrink-0" />
-                <div>
-                  <p className="font-bold underline">Kesalahan Integrasi Server-Side AI</p>
-                  <p className="mt-1 leading-relaxed">{aiError}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Error messaging */}
-            {aiError && (
-              <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-xl flex items-start gap-3 text-xs font-mono">
+              <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-xl flex items-start gap-3 text-xs font-mono mb-4">
                 <AlertTriangle className="h-5 w-5 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-bold underline">Kesalahan Integrasi Server-Side AI</p>
@@ -1990,11 +1994,42 @@ export default function App() {
                 <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping" /> BBFS Engine Active
               </div>
 
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-4">
                 <Sliders className="h-4 w-4 text-cyan-400" />
                 <h3 className="text-sm font-bold font-mono text-slate-200 tracking-wider">
                   REKOMENDASI ANGKA CAMPUR & BBFS (5, 6, 7 DIGIT)
                 </h3>
+              </div>
+
+              {/* Database Jangkauan Slider */}
+              <div className="mb-5 bg-slate-950/80 border border-slate-850 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex gap-3 items-center">
+                  <Database className="h-5 w-5 text-cyan-400 shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                      Jangkauan Analisis Database Terintegrasi
+                      <span className="text-[9px] font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded font-mono tracking-wide">
+                        100 - 150 UNDIAN
+                      </span>
+                    </h4>
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      Membatasi perhitungan rumus Poisson, Markov, dan Regresi pada <strong className="text-slate-200 font-mono">{dbAnalysisLimit} undian terakhir</strong> demi akurasi siklus trend terupdate.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <input
+                    type="range"
+                    min={100}
+                    max={150}
+                    value={dbAnalysisLimit}
+                    onChange={e => setDbAnalysisLimit(Number(e.target.value))}
+                    className="accent-cyan-400 w-36 h-1.5 rounded-lg bg-slate-800 cursor-pointer"
+                  />
+                  <div className="text-xs font-mono font-bold bg-slate-900 border border-slate-800 text-cyan-400 px-2.5 py-1 rounded min-w-[50px] text-center shadow-inner">
+                    {dbAnalysisLimit}
+                  </div>
+                </div>
               </div>
               
               {modelPrediction?.drawTarget ? (

@@ -756,9 +756,17 @@ async function triggerScrapeFallback(res: any, warningMessage: string) {
 // API: Mathematical analytics and statistical model prediction engine
 app.post("/api/predict", (req, res) => {
   try {
-    const historicalData = [...macauDrawHistory]
+    const dbRangeLimit = Math.min(150, Math.max(100, parseInt(req.body.dbRangeLimit || req.query.dbRangeLimit) || 120));
+    const sortedHistory = [...macauDrawHistory]
       .filter(d => d.date && d.timeSlot)
-      .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+      .sort((a, b) => {
+        const dateComp = a.date.localeCompare(b.date);
+        if (dateComp !== 0) return dateComp;
+        const timeComp = a.timeSlot.localeCompare(b.timeSlot);
+        if (timeComp !== 0) return timeComp;
+        return a.id.localeCompare(b.id, undefined, { numeric: true });
+      });
+    const historicalData = sortedHistory.slice(-dbRangeLimit);
     const N = historicalData.length;
 
     if (N < 10) {
@@ -1156,7 +1164,17 @@ Kombinasi Shio **${shioAccents.join(" / ")}** berkorelasi kuat dengan medan magn
 // API: Custom Machine Learning training routing (Random Forest + ARIMA)
 app.post("/api/predict-ml", (req, res) => {
   try {
-    const validHistory = macauDrawHistory.filter(d => d.date && d.timeSlot);
+    const dbRangeLimit = Math.min(150, Math.max(100, parseInt(req.body.dbRangeLimit || req.query.dbRangeLimit) || 120));
+    const sortedHistory = [...macauDrawHistory]
+      .filter(d => d.date && d.timeSlot)
+      .sort((a, b) => {
+        const dateComp = a.date.localeCompare(b.date);
+        if (dateComp !== 0) return dateComp;
+        const timeComp = a.timeSlot.localeCompare(b.timeSlot);
+        if (timeComp !== 0) return timeComp;
+        return a.id.localeCompare(b.id, undefined, { numeric: true });
+      });
+    const validHistory = sortedHistory.slice(-dbRangeLimit);
     const summary = trainMachineLearningModels(validHistory);
     res.json(summary);
   } catch (err: any) {
@@ -1167,8 +1185,18 @@ app.post("/api/predict-ml", (req, res) => {
 // API: Custom Anomaly Detector report
 app.get("/api/ml-anomalies", (req, res) => {
   try {
+    const dbRangeLimit = Math.min(150, Math.max(100, parseInt(req.query.dbRangeLimit as string) || 120));
     const detector = new MLAnomalyDetector();
-    const validHistory = macauDrawHistory.filter(d => d.date && d.timeSlot);
+    const sortedHistory = [...macauDrawHistory]
+      .filter(d => d.date && d.timeSlot)
+      .sort((a, b) => {
+        const dateComp = a.date.localeCompare(b.date);
+        if (dateComp !== 0) return dateComp;
+        const timeComp = a.timeSlot.localeCompare(b.timeSlot);
+        if (timeComp !== 0) return timeComp;
+        return a.id.localeCompare(b.id, undefined, { numeric: true });
+      });
+    const validHistory = sortedHistory.slice(-dbRangeLimit);
     const anomalies = detector.analyze(validHistory);
     res.json(anomalies);
   } catch (err: any) {
@@ -1179,7 +1207,17 @@ app.get("/api/ml-anomalies", (req, res) => {
 // API: Server-side Gemini AI Pattern Analysis ML Model
 app.post("/api/predict-ai", async (req, res) => {
   const key = process.env.GEMINI_API_KEY;
-  const validHistory = macauDrawHistory.filter(d => d.date && d.timeSlot);
+  const dbRangeLimit = Math.min(150, Math.max(100, parseInt(req.body.dbRangeLimit || req.query.dbRangeLimit) || 120));
+  const sortedHistory = [...macauDrawHistory]
+    .filter(d => d.date && d.timeSlot)
+    .sort((a, b) => {
+      const dateComp = a.date.localeCompare(b.date);
+      if (dateComp !== 0) return dateComp;
+      const timeComp = a.timeSlot.localeCompare(b.timeSlot);
+      if (timeComp !== 0) return timeComp;
+      return a.id.localeCompare(b.id, undefined, { numeric: true });
+    });
+  const validHistory = sortedHistory.slice(-dbRangeLimit);
 
   if (!key) {
     console.log("System configuration: starting predictive analytical sequence.");
@@ -1263,7 +1301,7 @@ app.post("/api/predict-ai", async (req, res) => {
     res.json(parsedResponse);
   } catch (err: any) {
     console.log("Prediction API Info: Initiating local stochastic mapping sequence.");
-    const fallbackResponse = generateLocalAiPrediction(macauDrawHistory);
+    const fallbackResponse = generateLocalAiPrediction(validHistory);
     res.json(fallbackResponse);
   }
 });
